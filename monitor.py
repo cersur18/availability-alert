@@ -28,6 +28,30 @@ def target_dates():
     return result
 
 
+
+def save_calendar_diagnostics(page, room_name, dialog):
+    """Capture the rendered calendar when its structure doesn't match our parser."""
+    diagnostics = Path("diagnostics")
+    diagnostics.mkdir(exist_ok=True)
+    safe_name = re.sub(r"[^a-z0-9]+", "-", room_name.lower()).strip("-")
+    screenshot_path = diagnostics / f"{safe_name}.png"
+    dialog_html_path = diagnostics / f"{safe_name}-dialog.html"
+    page_html_path = diagnostics / f"{safe_name}-page.html"
+
+    page.screenshot(path=str(screenshot_path), full_page=True)
+    dialog_html_path.write_text(
+        dialog.evaluate("(element) => element.outerHTML"),
+        encoding="utf-8",
+    )
+    page_html_path.write_text(page.content(), encoding="utf-8")
+
+    print(f"Saved calendar diagnostics: {screenshot_path}, "
+          f"{dialog_html_path}, {page_html_path}")
+    print(f"Dialog text preview: {dialog.inner_text()[:1500]!r}")
+    print("Calendar-like elements:",
+          dialog.locator("[id], button, td").count())
+
+
 def read_room_availability(page, room_name):
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
 
@@ -63,6 +87,7 @@ def read_room_availability(page, room_name):
 
     months = dialog.locator("div[id^='2027-']")
     if months.count() == 0:
+        save_calendar_diagnostics(page, room_name, dialog)
         raise RuntimeError(f"No 2027 calendar months appeared for {room_name}.")
 
     for month in months.all():
@@ -94,6 +119,7 @@ def read_room_availability(page, room_name):
 
     missing = sorted(target_dates() - seen)
     if missing:
+        save_calendar_diagnostics(page, room_name, dialog)
         raise RuntimeError(
             f"{room_name}: calendar did not show all requested dates. "
             f"Missing {len(missing)} date(s): {', '.join(missing)}. "
