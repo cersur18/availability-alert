@@ -78,7 +78,9 @@ def read_room_availability(page, room_name):
     )
     calendar_button.click()
 
-    dialog = page.locator('[role="dialog"]')
+    # The site also has an unrelated, hidden consent dialog. Select the
+    # first (visible calendar) dialog rather than the strict multi-match locator.
+    dialog = page.locator('[role="dialog"]').first
     dialog.wait_for(state="visible", timeout=30000)
     page.wait_for_timeout(700)
 
