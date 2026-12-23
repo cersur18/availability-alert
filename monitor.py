@@ -82,7 +82,19 @@ def read_room_availability(page, room_name):
     # first (visible calendar) dialog rather than the strict multi-match locator.
     dialog = page.locator('[role="dialog"]').first
     dialog.wait_for(state="visible", timeout=30000)
-    page.wait_for_timeout(700)
+
+    # The calendar initially displays loading indicators. Wait for actual
+    # date cells instead of assuming the modal is ready after a short pause.
+    try:
+        dialog.locator("button.KfrTXq_date").first.wait_for(
+            state="visible", timeout=20000
+        )
+    except PlaywrightTimeoutError:
+        save_calendar_diagnostics(page, room_name, dialog)
+        raise RuntimeError(
+            f"{room_name}: calendar modal opened, but date cells did not finish "
+            "loading within 20 seconds. Diagnostics were saved."
+        )
 
     seen = set()
     available = set()
