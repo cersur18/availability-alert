@@ -2,8 +2,9 @@ name: Toyoko Inn availability monitor
 
 on:
   schedule:
-    # Offset from the hour to reduce the chance of schedule congestion.
-    - cron: "3,13,23,33,43,53 * * * *"
+    # UTC envelope covering 8 AM–11:30 PM Eastern in both EST and EDT.
+    # The workflow guard below applies the exact local-time window.
+    - cron: "0,10,20,30,40,50 12-23,0-4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,22 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check Eastern-time monitoring window
+        id: window
+        shell: bash
+        run: |
+          hour=$(TZ=America/New_York date +%H)
+          minute=$(TZ=America/New_York date +%M)
+          current=$((10#$hour * 60 + 10#$minute))
+          if (( current >= 480 && current <= 1410 )); then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "Outside 8:00 AM–11:30 PM Eastern; skipping this check."
+          fi
+
       - name: Restore previous availability state
+        if: steps.window.outputs.allowed == 'true'
         uses: actions/cache/restore@v4
         with:
           path: availability_state.json
@@ -30,22 +46,26 @@ jobs:
             toyoko-state-
 
       - name: Set up Python
+        if: steps.window.outputs.allowed == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
+        if: steps.window.outputs.allowed == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
       - name: Check room calendars and notify
+        if: steps.window.outputs.allowed == 'true'
         run: python monitor.py
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
 
       - name: Save availability state
+        if: steps.window.outputs.allowed == 'true'
         uses: actions/cache/save@v4
         with:
           path: availability_state.json
