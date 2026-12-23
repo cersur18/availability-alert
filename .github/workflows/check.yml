@@ -2,9 +2,10 @@ name: Toyoko Inn availability monitor
 
 on:
   schedule:
+    # Offset by 3 minutes to avoid the busiest top-of-hour scheduling window.
     # UTC envelope covering 8 AM–11:30 PM Eastern in both EST and EDT.
     # The workflow guard below applies the exact local-time window.
-    - cron: "0,10,20,30,40,50 12-23,0-4 * * *"
+    - cron: "3,13,23,33,43,53 12-23,0-4 * * *"
   workflow_dispatch:
 
 permissions:
