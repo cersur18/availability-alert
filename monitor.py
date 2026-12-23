@@ -86,7 +86,7 @@ def read_room_availability(page, room_name):
     # The calendar initially displays loading indicators. Wait for actual
     # date cells instead of assuming the modal is ready after a short pause.
     try:
-        dialog.locator("button.KfrTXq_date").first.wait_for(
+        dialog.locator("button.KfrTXq_date:visible").first.wait_for(
             state="visible", timeout=20000
         )
     except PlaywrightTimeoutError:
