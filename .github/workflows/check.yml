@@ -64,6 +64,15 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
 
+      - name: Upload calendar diagnostics
+        if: always() && steps.window.outputs.allowed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: toyoko-calendar-diagnostics
+          path: diagnostics/
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Save availability state
         if: steps.window.outputs.allowed == 'true'
         uses: actions/cache/save@v4
