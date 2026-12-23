@@ -5,7 +5,7 @@ Checks the **Economy Double** and **Double** room calendars separately for Toyok
 - Dates: April 15 through May 22, 2027 (inclusive)
 - Occupancy: 2 guests
 - Smoking preference: non-smoking
-- Schedule: every 10 minutes (GitHub Actions schedule; best effort)
+- Schedule: every 10 minutes, 8:00 AM–11:30 PM Eastern (EST/EDT aware; GitHub Actions schedule is best effort)
 - Notifications: ntfy push notifications when a date becomes newly available
 
 ## 1. Create an ntfy topic
@@ -41,6 +41,7 @@ The first successful run establishes the baseline and sends a notification for a
 
 - The monitor checks both room types independently.
 - It stops with an error rather than sending an availability alert if the calendar does not expose every requested date.
+- Monitoring is restricted to 8:00 AM through 11:30 PM America/New_York time and automatically follows EST/EDT. Outside that window, the workflow skips before installing the browser or contacting the hotel site. GitHub may still start a lightweight scheduled workflow job outside the local-time window because its cron scheduler uses UTC.
 - GitHub-hosted public-repository runners are generally free for standard runners, but scheduled runs are best-effort: GitHub may delay or drop a run during periods of high load. This is not a guaranteed exact 10-minute alarm.
 - The source code in this repository is public. Do not add passwords, private booking details, or notification topic values to source files.
 - The monitor only reports availability; it does not make a reservation.
