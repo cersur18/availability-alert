@@ -1,7 +1,8 @@
 import json
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import requests
@@ -130,6 +131,16 @@ def send_notification(topic, room_dates):
 
 
 def main():
+    # Enforce the user's local Eastern-time window, including EST/EDT changes.
+    now_et = datetime.now(ZoneInfo("America/New_York"))
+    minutes_after_midnight = now_et.hour * 60 + now_et.minute
+    if not 8 * 60 <= minutes_after_midnight <= 23 * 60 + 30:
+        print(
+            f"Outside monitoring window (8:00 AM–11:30 PM ET). "
+            f"Current Eastern time: {now_et:%I:%M %p %Z}. Skipping."
+        )
+        return
+
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if not topic:
         raise RuntimeError(
