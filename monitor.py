@@ -101,14 +101,39 @@ def read_room_availability(page, room_name):
         for month_id in requested_months:
             month = dialog.locator(f'div[id="{month_id}"]')
             month.wait_for(state="visible", timeout=30000)
-            month.locator("button.KfrTXq_date").first.wait_for(
-                state="visible", timeout=45000
+
+            # Unavailable dates are rendered as disabled buttons. Playwright
+            # may report those buttons as hidden, even though the calendar is
+            # fully populated. Wait for the visible date cells and their
+            # vacancy markers instead of waiting for a date button to be
+            # enabled/visible.
+            page.wait_for_function(
+                """({ monthId }) => {
+                    const month = document.querySelector(
+                        '[role="dialog"] div[id="' + monthId + '"]'
+                    );
+                    if (!month) return false;
+
+                    const cells = Array.from(
+                        month.querySelectorAll('td:not(.KfrTXq_-hidden)')
+                    );
+                    const populatedCells = cells.filter((cell) => {
+                        const button = cell.querySelector('button.KfrTXq_date');
+                        const marker = button?.querySelector('.KfrTXq_vacancy');
+                        return button && marker
+                            && marker.textContent.trim().length > 0;
+                    });
+                    return populatedCells.length >= 28;
+                }""",
+                arg={"monthId": month_id},
+                timeout=45000,
             )
     except PlaywrightTimeoutError as exc:
         save_calendar_diagnostics(page, room_name, dialog)
         raise RuntimeError(
             f"{room_name}: one or more requested calendar months "
             f"({', '.join(requested_months)}) did not finish loading. "
+            "The expected date cells or availability markers did not render. "
             "Diagnostics were saved; no availability alert was sent."
         ) from exc
 
