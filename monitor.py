@@ -83,18 +83,34 @@ def read_room_availability(page, room_name):
     dialog = page.locator('[role="dialog"]').first
     dialog.wait_for(state="visible", timeout=30000)
 
-    # The calendar initially displays loading indicators. Wait for actual
-    # date cells instead of assuming the modal is ready after a short pause.
+    # Wait for each requested month individually. Waiting for any visible date
+    # button is insufficient: the next month can render while the previous
+    # month is still showing a loading spinner (as happened for April 2027).
+    requested_months = []
+    current_month = START.replace(day=1)
+    while current_month <= END:
+        requested_months.append(current_month.strftime("%Y-%m"))
+        if current_month.month == 12:
+            current_month = current_month.replace(
+                year=current_month.year + 1, month=1
+            )
+        else:
+            current_month = current_month.replace(month=current_month.month + 1)
+
     try:
-        dialog.locator("button.KfrTXq_date:visible").first.wait_for(
-            state="visible", timeout=20000
-        )
-    except PlaywrightTimeoutError:
+        for month_id in requested_months:
+            month = dialog.locator(f'div[id="{month_id}"]')
+            month.wait_for(state="visible", timeout=30000)
+            month.locator("button.KfrTXq_date").first.wait_for(
+                state="visible", timeout=45000
+            )
+    except PlaywrightTimeoutError as exc:
         save_calendar_diagnostics(page, room_name, dialog)
         raise RuntimeError(
-            f"{room_name}: calendar modal opened, but date cells did not finish "
-            "loading within 20 seconds. Diagnostics were saved."
-        )
+            f"{room_name}: one or more requested calendar months "
+            f"({', '.join(requested_months)}) did not finish loading. "
+            "Diagnostics were saved; no availability alert was sent."
+        ) from exc
 
     seen = set()
     available = set()
